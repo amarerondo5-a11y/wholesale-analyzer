@@ -1,0 +1,6 @@
+backend/.env
+backend/node_modules/
+backend/deals.json
+backend/settings.json
+.DS_Store
+{frontend/

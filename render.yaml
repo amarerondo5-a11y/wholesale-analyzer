@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: wholesale-analyzer-backend
+    env: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ACCESS_CODE
+        sync: false
+      - key: REGRID_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGIN
+        sync: false

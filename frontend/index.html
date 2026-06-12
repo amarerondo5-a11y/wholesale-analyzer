@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wholesale Land Analyzer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f9f9f8;
+      --surface: #ffffff;
+      --border: rgba(0,0,0,0.1);
+      --border-strong: rgba(0,0,0,0.18);
+      --text: #1a1a1a;
+      --text-muted: #6b6b6b;
+      --text-faint: #999;
+      --blue: #185FA5;
+      --blue-light: #E6F1FB;
+      --blue-text: #0C447C;
+      --green: #3B6D11;
+      --green-light: #EAF3DE;
+      --green-border: #8ec86a;
+      --amber-light: #FAEEDA;
+      --amber-border: #EF9F27;
+      --amber-text: #633806;
+      --red-light: #FCEBEB;
+      --red-border: #F09595;
+      --red-text: #791F1F;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .container { max-width: 680px; margin: 0 auto; }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+      gap: 12px;
+    }
+    .header-text h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+    .header-text p  { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+    .settings-toggle {
+      background: none;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .settings-toggle:hover { background: var(--surface); }
+
+    /* ── Settings panel ── */
+    .settings-panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .settings-panel.open { display: block; }
+    .settings-panel .sh { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-muted); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .settings-panel .sh::after { content:''; flex:1; height:1px; background: var(--border); }
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .settings-grid label { font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px; }
+    .settings-grid input {
+      width: 100%;
+      font-size: 13px;
+      font-family: inherit;
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+    .settings-grid input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(24,95,165,0.1); }
+    .settings-save {
+      margin-top: 10px;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 7px 18px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .settings-save:hover { background: var(--blue-text); }
+    .settings-saved { font-size: 12px; color: var(--green); margin-left: 10px; opacity: 0; transition: opacity 0.3s; }
+    .settings-saved.show { opacity: 1; }
+
+    /* ── Search card ── */
+    .input-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .input-row { display: flex; gap: 10px; margin-bottom: 12px; }
+    .input-row input {
+      flex: 1;
+      font-size: 15px;
+      padding: 10px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+    .input-row input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(24,95,165,0.1); }
+    .input-row input::placeholder { color: var(--text-faint); }
+
+    .btn {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+      font-family: inherit;
+    }
+    .btn:hover { background: var(--blue-text); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-outline {
+      background: none;
+      color: var(--blue);
+      border: 1px solid #82b4f0;
+    }
+    .btn-outline:hover { background: var(--blue-light); }
+
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      font-size: 12px;
+      padding: 4px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 99px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 0.1s, color 0.1s;
+    }
+    .chip:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* ── Loading / error ── */
+    .loading {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 1.5rem;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--border-strong);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      display: none;
+      background: var(--red-light);
+      border: 1px solid var(--red-border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--red-text);
+      margin-bottom: 1.5rem;
+    }
+
+    /* ── Report ── */
+    .report { display: none; }
+
+    .report-header {
+      background: var(--blue);
+      border-radius: var(--radius) var(--radius) 0 0;
+      padding: 1.1rem 1.25rem;
+    }
+    .report-header .raddr { font-size: 16px; font-weight: 500; color: #fff; }
+    .report-header .rmeta { font-size: 11px; color: #B5D4F4; margin-top: 3px; }
+
+    .num-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: 1px;
+      background: var(--border);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+    .num-cell { background: var(--surface); padding: 13px 14px; }
+    .num-cell .nl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); margin-bottom: 3px; }
+    .num-cell .nv { font-size: 16px; font-weight: 600; color: var(--text); }
+    .num-cell.blue .nv { color: var(--blue); }
+    .num-cell.green .nv { color: var(--green); }
+
+    .report-body {
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 var(--radius) var(--radius);
+      background: var(--surface);
+      padding: 1.25rem;
+    }
+
+    .section { margin-bottom: 1.25rem; }
+    .section:last-child { margin-bottom: 0; }
+    .sh {
+      font-size: 10px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.09em; color: var(--text-muted);
+      display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+    }
+    .sh::after { content:''; flex:1; height:1px; background: var(--border); }
+
+    /* flood badge */
+    .flood-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 99px;
+      border: 1px solid;
+    }
+    .flood-badge.low      { background: var(--green-light);  color: var(--green);      border-color: var(--green-border); }
+    .flood-badge.moderate { background: var(--amber-light);  color: var(--amber-text); border-color: var(--amber-border); }
+    .flood-badge.high     { background: var(--red-light);    color: var(--red-text);   border-color: var(--red-border);   }
+    .flood-badge.unavailable { background: var(--bg); color: var(--text-faint); border-color: var(--border-strong); }
+
+    /* parcel records */
+    .parcel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 16px;
+      font-size: 13px;
+    }
+    .parcel-row .pr-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint); margin-bottom: 1px; }
+    .parcel-row .pr-val   { color: var(--text); }
+
+    .comp-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .comp-row:last-child { border-bottom: none; }
+    .comp-addr { color: var(--text); }
+    .comp-meta { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+    .comp-price { font-weight: 600; color: var(--blue); white-space: nowrap; margin-left: 12px; }
+    .comp-type {
+      display: inline-block; font-size: 10px; padding: 1px 7px;
+      border-radius: 99px; margin-left: 6px; vertical-align: middle;
+    }
+    .comp-type.sold   { background: var(--green-light); color: var(--green); }
+    .comp-type.active { background: var(--blue-light);  color: var(--blue-text); }
+
+    .note-text { font-size: 13px; color: var(--text-muted); line-height: 1.65; }
+
+    .risk-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .risk-pill {
+      font-size: 11px; padding: 3px 10px; border-radius: 99px;
+      background: var(--amber-light); color: var(--amber-text); border: 1px solid var(--amber-border);
+    }
+
+    .final-note {
+      font-size: 13px; color: var(--text); line-height: 1.65;
+      border-left: 3px solid var(--blue); padding-left: 12px;
+    }
+
+    .report-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .reset-btn {
+      background: none;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 7px 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .reset-btn:hover { background: var(--bg); }
+
+    /* ── Pipeline ── */
+    .pipeline { margin-top: 2.5rem; }
+    .pipeline-header {
+      display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 1rem;
+    }
+    .pipeline-header h2 { font-size: 16px; font-weight: 600; }
+    .pipeline-count {
+      font-size: 12px; color: var(--text-muted);
+      background: var(--bg); border: 1px solid var(--border-strong);
+      border-radius: 99px; padding: 2px 10px;
+    }
+    .pipeline-empty {
+      text-align: center; padding: 2.5rem 1rem;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); font-size: 13px; color: var(--text-faint);
+    }
+
+    .deal-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1rem 1.1rem; margin-bottom: 10px;
+      transition: border-color 0.15s;
+    }
+    .deal-card:hover { border-color: var(--border-strong); }
+    .deal-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .deal-addr { font-size: 14px; font-weight: 500; line-height: 1.3; flex: 1; }
+    .deal-date { font-size: 11px; color: var(--text-faint); white-space: nowrap; margin-top: 2px; }
+
+    .deal-nums {
+      display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: 1px; background: var(--border); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 10px;
+    }
+    .deal-num { background: var(--surface); padding: 8px 10px; }
+    .deal-num .dn-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-faint); margin-bottom: 2px; }
+    .deal-num .dn-val   { font-size: 13px; font-weight: 600; }
+    .deal-num.blue .dn-val  { color: var(--blue); }
+    .deal-num.green .dn-val { color: var(--green); }
+
+    .deal-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .deal-bottom-left { display: flex; align-items: center; gap: 8px; }
+
+    .status-select {
+      font-size: 12px; font-family: inherit;
+      padding: 5px 10px; border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm); background: var(--bg);
+      color: var(--text); cursor: pointer; outline: none;
+    }
+    .status-select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(24,95,165,0.1); }
+    .status-select.s-new       { border-color: var(--border-strong); }
+    .status-select.s-contacted { border-color: var(--amber-border); background: var(--amber-light); color: var(--amber-text); }
+    .status-select.s-contract  { border-color: #82b4f0; background: var(--blue-light); color: var(--blue-text); }
+    .status-select.s-assigned  { border-color: var(--green-border); background: var(--green-light); color: var(--green); }
+    .status-select.s-dead      { border-color: #ccc; background: #f4f4f4; color: #999; }
+
+    .deal-letter-btn {
+      font-size: 11px; font-family: inherit;
+      padding: 5px 10px; border-radius: var(--radius-sm);
+      border: 1px solid #82b4f0; background: var(--blue-light);
+      color: var(--blue-text); cursor: pointer; white-space: nowrap;
+    }
+    .deal-letter-btn:hover { background: #c8dff7; }
+
+    .deal-delete {
+      background: none; border: none; cursor: pointer;
+      color: var(--text-faint); font-size: 15px;
+      padding: 4px 6px; border-radius: var(--radius-sm);
+      line-height: 1; transition: color 0.15s, background 0.15s;
+    }
+    .deal-delete:hover { color: var(--red-text); background: var(--red-light); }
+
+    /* ── Login overlay ── */
+    .login-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(249,249,248,0.97);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .login-overlay.visible { display: flex; }
+    .login-box {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 2rem 2rem 1.75rem;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+    }
+    .login-box h2 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+    .login-box p  { font-size: 13px; color: var(--text-muted); margin-bottom: 1.25rem; }
+    .login-box input {
+      width: 100%; font-size: 15px; font-family: inherit;
+      padding: 10px 14px; border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm); background: var(--bg);
+      color: var(--text); outline: none; margin-bottom: 10px;
+      letter-spacing: 0.05em;
+    }
+    .login-box input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(24,95,165,0.1); }
+    .login-box input::placeholder { letter-spacing: 0; color: var(--text-faint); }
+    .login-error { font-size: 12px; color: var(--red-text); margin-bottom: 10px; min-height: 18px; }
+
+    @media (max-width: 500px) {
+      .num-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .input-row { flex-direction: column; }
+      .settings-grid { grid-template-columns: 1fr; }
+      .parcel-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Login overlay -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <h2>&#127968; Wholesale Analyzer</h2>
+    <p>Enter your access code to continue.</p>
+    <input id="loginInput" type="password" placeholder="Access code" />
+    <div class="login-error" id="loginError"></div>
+    <button class="btn" style="width:100%" onclick="submitLogin()">Continue</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <header>
+    <div class="header-text">
+      <h1>&#127968; Wholesale Land Analyzer</h1>
+      <p>Enter a vacant lot address for instant deal numbers and comps</p>
+    </div>
+    <button class="settings-toggle" onclick="toggleSettings()">&#9881; Settings</button>
+  </header>
+
+  <!-- Settings Panel -->
+  <div class="settings-panel" id="settingsPanel">
+    <div class="sh">Your info for offer letters</div>
+    <div class="settings-grid">
+      <div>
+        <label>Your Name</label>
+        <input id="sName" type="text" placeholder="Jane Smith" />
+      </div>
+      <div>
+        <label>Company</label>
+        <input id="sCompany" type="text" placeholder="Smith Land Investments LLC" />
+      </div>
+      <div>
+        <label>Phone</label>
+        <input id="sPhone" type="text" placeholder="(555) 000-0000" />
+      </div>
+      <div>
+        <label>Email</label>
+        <input id="sEmail" type="text" placeholder="jane@example.com" />
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;margin-top:10px;">
+      <button class="settings-save" onclick="saveSettings()">Save</button>
+      <span class="settings-saved" id="settingsSaved">Saved ✓</span>
+    </div>
+  </div>
+
+  <div class="input-card">
+    <div class="input-row">
+      <input id="addrInput" type="text" placeholder="123 Main St, City, FL 33000" />
+      <button class="btn" id="analyzeBtn" onclick="analyze()">Analyze</button>
+    </div>
+    <div class="chips">
+      <span class="chip" onclick="fill('223 Nashville Ave S, Lehigh Acres, FL 33974')">Lehigh Acres, FL</span>
+      <span class="chip" onclick="fill('5420 Burnet Rd, Austin, TX 78756')">Austin, TX</span>
+      <span class="chip" onclick="fill('1247 NW 12th Ave, Miami, FL 33136')">Miami, FL</span>
+      <span class="chip" onclick="fill('3800 Peachtree Rd NE, Atlanta, GA 30342')">Atlanta, GA</span>
+    </div>
+  </div>
+
+  <div class="loading" id="loadingEl">
+    <div class="spinner"></div>
+    <span id="loadingMsg">Pulling comps and running numbers…</span>
+  </div>
+
+  <div class="error-box" id="errorEl"></div>
+
+  <div class="report" id="reportEl"></div>
+
+  <!-- Deal Pipeline -->
+  <div class="pipeline">
+    <div class="pipeline-header">
+      <h2>&#128203; My Deals</h2>
+      <span class="pipeline-count" id="dealCount">0 deals</span>
+    </div>
+    <div id="dealsList"></div>
+  </div>
+
+</div>
+
+<script>
+  // ── Backend URL ───────────────────────────────────────────────────────────────
+  // Change this to your Render URL after deployment, e.g.:
+  //   const BACKEND = 'https://wholesale-analyzer-backend.onrender.com';
+  // ── Backend URL ───────────────────────────────────────────────────────────────
+  // Change this to your Render URL after deployment, e.g.:
+  //   const BACKEND = 'https://wholesale-analyzer-backend.onrender.com';
+  const BACKEND = 'http://localhost:3001';
+
+  // ── Auth ──────────────────────────────────────────────────────────────────────
+  function getCode()      { return sessionStorage.getItem('accessCode') || ''; }
+  function clearCode()    { sessionStorage.removeItem('accessCode'); }
+  function requireLogin() { document.getElementById('loginOverlay').classList.add('visible'); document.getElementById('loginInput').focus(); }
+
+  async function submitLogin() {
+    const code = document.getElementById('loginInput').value.trim();
+    if (!code) return;
+    const errEl = document.getElementById('loginError');
+    errEl.textContent = '';
+    try {
+      const res = await fetch(BACKEND + '/deals', { headers: { 'x-access-code': code } });
+      if (res.status === 401) { errEl.textContent = 'Incorrect access code — try again.'; return; }
+      sessionStorage.setItem('accessCode', code);
+      document.getElementById('loginOverlay').classList.remove('visible');
+      document.getElementById('loginInput').value = '';
+      loadSettings();
+      loadDeals();
+    } catch {
+      errEl.textContent = 'Could not reach server — is the backend running?';
+    }
+  }
+
+  // Wrap fetch: inject header, handle 401 globally
+  async function authFetch(url, opts = {}) {
+    const res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), 'x-access-code': getCode() } });
+    if (res.status === 401) { clearCode(); requireLogin(); throw new Error('Session expired — please re-enter your access code.'); }
+    return res;
+  }
+
+  const loadMsgs = [
+    'Pulling property records…',
+    'Checking FEMA flood maps…',
+    'Searching nearby comps…',
+    'Estimating market value…',
+    'Calculating your offer range…',
+    'Building the deal report…'
+  ];
+  let msgTimer;
+  let currentDeal = null;
+
+  const STATUS_OPTIONS = ['New','Contacted','Under Contract','Assigned','Dead'];
+  const STATUS_CLASS   = { 'New':'s-new','Contacted':'s-contacted','Under Contract':'s-contract','Assigned':'s-assigned','Dead':'s-dead' };
+
+  document.getElementById('addrInput').addEventListener('keydown', e => { if (e.key === 'Enter') analyze(); });
+
+  function fill(a) { document.getElementById('addrInput').value = a; document.getElementById('addrInput').focus(); }
+
+  function fmt(n)          { return n != null ? '$' + Math.round(n).toLocaleString() : 'N/A'; }
+  function fmtRange(lo,hi) { return fmt(lo) + ' – ' + fmt(hi); }
+  function fmtDate(iso)    { return new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+
+  // ── Settings ─────────────────────────────────────────────────────────────────
+
+  let settings = {};
+
+  async function loadSettings() {
+    try {
+      const res = await authFetch(BACKEND + '/settings');
+      settings = await res.json();
+      document.getElementById('sName').value    = settings.name    || '';
+      document.getElementById('sCompany').value = settings.company || '';
+      document.getElementById('sPhone').value   = settings.phone   || '';
+      document.getElementById('sEmail').value   = settings.email   || '';
+    } catch {}
+  }
+
+  async function saveSettings() {
+    settings = {
+      name:    document.getElementById('sName').value.trim(),
+      company: document.getElementById('sCompany').value.trim(),
+      phone:   document.getElementById('sPhone').value.trim(),
+      email:   document.getElementById('sEmail').value.trim(),
+    };
+    try {
+      await authFetch(BACKEND + '/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings)
+      });
+      const el = document.getElementById('settingsSaved');
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2000);
+    } catch {}
+  }
+
+  function toggleSettings() {
+    document.getElementById('settingsPanel').classList.toggle('open');
+  }
+
+  // ── Analyze ───────────────────────────────────────────────────────────────────
+
+  async function analyze() {
+    const address = document.getElementById('addrInput').value.trim();
+    if (!address) { document.getElementById('addrInput').focus(); return; }
+
+    const btn    = document.getElementById('analyzeBtn');
+    const loadEl = document.getElementById('loadingEl');
+    const errEl  = document.getElementById('errorEl');
+    const repEl  = document.getElementById('reportEl');
+
+    btn.disabled = true;
+    loadEl.style.display = 'flex';
+    errEl.style.display  = 'none';
+    repEl.style.display  = 'none';
+
+    let mi = 0;
+    document.getElementById('loadingMsg').textContent = loadMsgs[0];
+    msgTimer = setInterval(() => { mi = (mi+1)%loadMsgs.length; document.getElementById('loadingMsg').textContent = loadMsgs[mi]; }, 3000);
+
+    try {
+      const res  = await authFetch(BACKEND + '/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || 'Analysis failed');
+      currentDeal = json.data;
+      render(json.data);
+      loadDeals();
+    } catch(err) {
+      errEl.textContent    = 'Error: ' + err.message;
+      errEl.style.display  = 'block';
+    } finally {
+      clearInterval(msgTimer);
+      loadEl.style.display = 'none';
+      btn.disabled         = false;
+    }
+  }
+
+  // ── Render report ─────────────────────────────────────────────────────────────
+
+  function floodBadgeHtml(flood) {
+    if (!flood) return `<span class="flood-badge unavailable">&#9711; Flood zone: could not verify — check FEMA maps manually</span>`;
+    const icon = flood.status === 'high' ? '&#9888;' : flood.status === 'moderate' ? '&#9651;' : '&#10003;';
+    return `<span class="flood-badge ${flood.status}">${icon} ${flood.message}</span>`;
+  }
+
+  function parcelHtml(parcel) {
+    if (parcel === 'no_key') {
+      return `<p class="note-text" style="font-style:italic;color:var(--text-faint)">Connect Regrid for exact parcel data — add REGRID_API_KEY to your .env file.</p>`;
+    }
+    if (!parcel) return `<p class="note-text" style="color:var(--text-faint)">No parcel data returned.</p>`;
+    const rows = [
+      ['Owner',          parcel.owner],
+      ['Owner Address',  parcel.ownerMailAddr],
+      ['Lot Size',       parcel.lotSizeAcres ? parcel.lotSizeAcres + ' acres' : null],
+      ['Assessed Value', parcel.assessedValue ? fmt(parcel.assessedValue) : null],
+      ['Last Sale Price',parcel.lastSalePrice ? fmt(parcel.lastSalePrice) : null],
+      ['Last Sale Date', parcel.lastSaleDate],
+    ].filter(([,v]) => v);
+    if (!rows.length) return `<p class="note-text" style="color:var(--text-faint)">No parcel records found.</p>`;
+    return `<div class="parcel-grid">${rows.map(([l,v]) => `
+      <div class="parcel-row"><div class="pr-label">${l}</div><div class="pr-val">${v}</div></div>`).join('')}
+    </div>`;
+  }
+
+  function render(d) {
+    const mvAvg = Math.round(((d.marketValueLow||0)+(d.marketValueHigh||0))/2);
+    const compsHtml = (d.comps||[]).map(c => `
+      <div class="comp-row">
+        <div>
+          <div class="comp-addr">${c.address}<span class="comp-type ${c.type||'active'}">${c.type||'listing'}</span></div>
+          <div class="comp-meta">${c.size||''} · ${c.source||''}</div>
+        </div>
+        <div class="comp-price">${fmt(c.price)}</div>
+      </div>`).join('');
+    const risksHtml = (d.risks||[]).map(r => `<span class="risk-pill">${r}</span>`).join('');
+    const now = new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+
+    const hasParcel = d.parcel && d.parcel !== 'no_key';
+    const parcelSection = `
+      <div class="section">
+        <div class="sh">County Records</div>
+        ${parcelHtml(d.parcel)}
+      </div>`;
+
+    document.getElementById('reportEl').innerHTML = `
+      <div class="report-header">
+        <div class="raddr">&#128205; ${d.address || ''}</div>
+        <div class="rmeta">${d.zoning||'Residential'} · ${d.lotSize||'~0.25 acres'} · ${now}</div>
+      </div>
+      <div class="num-grid">
+        <div class="num-cell blue"><div class="nl">Market value</div><div class="nv">${fmt(mvAvg)}</div></div>
+        <div class="num-cell"><div class="nl">Cash offer</div><div class="nv">${fmtRange(d.cashOfferMin,d.cashOfferMax)}</div></div>
+        <div class="num-cell"><div class="nl">End buyer price</div><div class="nv">${fmtRange(d.endBuyerMin,d.endBuyerMax)}</div></div>
+        <div class="num-cell green"><div class="nl">Assignment fee</div><div class="nv">${fmtRange(d.assignmentFeeMin,d.assignmentFeeMax)}</div></div>
+      </div>
+      <div class="report-body">
+        ${parcelSection}
+        <div class="section">
+          <div class="sh">Flood Zone</div>
+          ${floodBadgeHtml(d.flood)}
+        </div>
+        <div class="section">
+          <div class="sh">Comps</div>
+          ${compsHtml || '<p class="note-text">No comps found.</p>'}
+        </div>
+        <div class="section">
+          <div class="sh">Market value reasoning</div>
+          <p class="note-text">${d.marketValueNote||''}</p>
+        </div>
+        <div class="section">
+          <div class="sh">Offer & end buyer notes</div>
+          <p class="note-text">${d.cashOfferNote||''} ${d.endBuyerNote||''}</p>
+        </div>
+        <div class="section">
+          <div class="sh">Risks to verify</div>
+          <div class="risk-pills">${risksHtml}</div>
+        </div>
+        <div class="section">
+          <div class="sh">Final note</div>
+          <p class="final-note">${d.finalNote||''}</p>
+        </div>
+        <div class="report-actions">
+          <button class="reset-btn" onclick="reset()">&#8592; Analyze another</button>
+          <button class="btn btn-outline" onclick="openOfferLetter(currentDeal)">&#128196; Generate Offer Letter</button>
+        </div>
+      </div>`;
+
+    document.getElementById('reportEl').style.display = 'block';
+    document.getElementById('reportEl').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  function reset() {
+    document.getElementById('reportEl').style.display = 'none';
+    currentDeal = null;
+    document.getElementById('addrInput').value = '';
+    document.getElementById('addrInput').focus();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  // ── Feature 2: Offer Letter ───────────────────────────────────────────────────
+
+  function openOfferLetter(d) {
+    if (!d) return;
+    const offerAmt = Math.round(((d.cashOfferMin||0)+(d.cashOfferMax||0))/2);
+    const closeDate = (() => {
+      const dt = new Date();
+      dt.setDate(dt.getDate() + 14);
+      return dt.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+    })();
+    const today = new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+    const buyerName    = settings.name    || '____________________';
+    const buyerCompany = settings.company || '____________________';
+    const buyerPhone   = settings.phone   || '____________________';
+    const buyerEmail   = settings.email   || '____________________';
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Cash Offer Letter – ${d.address}</title>
+<style>
+  @media print {
+    body { margin: 0; }
+    .no-print { display: none !important; }
+  }
+  body { font-family: Georgia, 'Times New Roman', serif; font-size: 13pt; color: #111; max-width: 680px; margin: 40px auto; padding: 0 32px 60px; line-height: 1.7; }
+  h1 { font-size: 18pt; font-weight: bold; margin-bottom: 4px; letter-spacing: -0.2px; }
+  .subtitle { font-size: 11pt; color: #555; margin-bottom: 32px; }
+  .meta { font-size: 11pt; color: #333; margin-bottom: 28px; }
+  .meta p { margin: 2px 0; }
+  .body-text p { margin-bottom: 16px; }
+  .offer-box {
+    border: 2px solid #185FA5; border-radius: 8px;
+    padding: 18px 24px; margin: 24px 0; background: #EBF4FF;
+  }
+  .offer-box .label { font-size: 10pt; text-transform: uppercase; letter-spacing: 0.08em; color: #555; margin-bottom: 4px; }
+  .offer-box .amount { font-size: 26pt; font-weight: bold; color: #185FA5; font-family: -apple-system, sans-serif; }
+  .sig-block { margin-top: 48px; }
+  .sig-line  { border-bottom: 1px solid #999; width: 260px; margin-bottom: 4px; height: 28px; }
+  .sig-label { font-size: 10pt; color: #555; }
+  .print-btn {
+    display: inline-block; margin-bottom: 24px; padding: 9px 22px;
+    background: #185FA5; color: #fff; border: none; border-radius: 6px;
+    font-size: 13px; cursor: pointer; font-family: sans-serif;
+  }
+  hr { border: none; border-top: 1px solid #ddd; margin: 28px 0; }
+</style>
+</head>
+<body>
+<button class="print-btn no-print" onclick="window.print()">&#128438; Print / Save as PDF</button>
+
+<h1>Cash Purchase Offer</h1>
+<div class="subtitle">Vacant Land — All Cash, As-Is, No Contingencies</div>
+<hr>
+
+<div class="meta">
+  <p><strong>Date:</strong> ${today}</p>
+  <p><strong>Property Address:</strong> ${d.address}</p>
+  <p><strong>Lot Size / Zoning:</strong> ${d.lotSize||'See county records'} / ${d.zoning||'See county records'}</p>
+</div>
+
+<div class="offer-box">
+  <div class="label">All-Cash Purchase Price</div>
+  <div class="amount">${fmt(offerAmt)}</div>
+</div>
+
+<div class="body-text">
+  <p>Dear Property Owner,</p>
+
+  <p>
+    I am writing to present a formal all-cash offer to purchase the above-referenced property.
+    This offer is made on behalf of <strong>${buyerCompany}</strong> and represents our best
+    as-is assessment of the property's current market value for a rapid cash transaction.
+  </p>
+
+  <p><strong>Terms of this offer:</strong></p>
+  <ul style="margin: 0 0 16px 24px;">
+    <li><strong>Purchase Price:</strong> ${fmt(offerAmt)} (all cash)</li>
+    <li><strong>Closing Timeline:</strong> 14 days or sooner from accepted contract</li>
+    <li><strong>Condition:</strong> As-is, where-is — no repairs, no inspections, no contingencies</li>
+    <li><strong>Closing Costs:</strong> Seller pays no agent commissions; standard closing costs split per local custom</li>
+    <li><strong>Earnest Money:</strong> $500 deposited within 3 business days of executed contract</li>
+  </ul>
+
+  <p>
+    We can close quickly and with certainty. There are no financing contingencies, no bank approvals,
+    and no delays — just a clean, fast close so you can move on with confidence.
+  </p>
+
+  <p>
+    This offer is valid for <strong>7 days</strong> from the date above. Please feel free to contact
+    me directly with any questions or to discuss terms.
+  </p>
+
+  <p>We look forward to working with you.</p>
+</div>
+
+<div class="sig-block">
+  <p style="margin-bottom:24px;">Sincerely,</p>
+  <div class="sig-line"></div>
+  <p class="sig-label"><strong>${buyerName}</strong></p>
+  <p class="sig-label">${buyerCompany}</p>
+  <p class="sig-label">${buyerPhone} &nbsp;|&nbsp; ${buyerEmail}</p>
+</div>
+
+<hr>
+<p style="font-size:10pt;color:#888;margin-top:16px;">
+  This letter constitutes a non-binding letter of intent. A formal purchase and sale agreement will be
+  prepared upon seller's acceptance. Proposed closing date: <strong>${closeDate}</strong>.
+</p>
+</body>
+</html>`;
+
+    const blob = new Blob([html], { type: 'text/html' });
+    const url  = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+  }
+
+  // ── Pipeline ──────────────────────────────────────────────────────────────────
+
+  async function loadDeals() {
+    try {
+      const res   = await authFetch(BACKEND + '/deals');
+      const deals = await res.json();
+      renderDeals(deals);
+    } catch {}
+  }
+
+  function renderDeals(deals) {
+    document.getElementById('dealCount').textContent = deals.length + (deals.length === 1 ? ' deal' : ' deals');
+    const listEl = document.getElementById('dealsList');
+
+    if (!deals.length) {
+      listEl.innerHTML = '<div class="pipeline-empty">No deals yet — analyze an address above to get started.</div>';
+      return;
+    }
+
+    listEl.innerHTML = deals.map(d => {
+      const mvAvg  = Math.round(((d.marketValueLow||0)+(d.marketValueHigh||0))/2);
+      const status = d.status || 'New';
+      const cls    = STATUS_CLASS[status] || 's-new';
+      const opts   = STATUS_OPTIONS.map(s => `<option value="${s}"${s===status?' selected':''}>${s}</option>`).join('');
+
+      let floodTag = '';
+      if (d.flood) {
+        const icon = d.flood.status === 'high' ? '&#9888;' : d.flood.status === 'moderate' ? '&#9651;' : d.flood.status === 'low' ? '&#10003;' : '&#9711;';
+        floodTag = `<span class="flood-badge ${d.flood.status||'unavailable'}" style="font-size:10px;padding:2px 8px;">${icon} ${d.flood.zone||'Zone N/A'}</span>`;
+      }
+
+      const dJson = encodeURIComponent(JSON.stringify(d));
+      return `
+        <div class="deal-card" id="card-${d.id}">
+          <div class="deal-top">
+            <div>
+              <div class="deal-addr">${d.address}</div>
+              <div class="deal-date">${fmtDate(d.analyzedAt)} ${floodTag}</div>
+            </div>
+          </div>
+          <div class="deal-nums">
+            <div class="deal-num blue">
+              <div class="dn-label">Market value</div>
+              <div class="dn-val">${fmt(mvAvg)}</div>
+            </div>
+            <div class="deal-num">
+              <div class="dn-label">Cash offer</div>
+              <div class="dn-val">${fmtRange(d.cashOfferMin,d.cashOfferMax)}</div>
+            </div>
+            <div class="deal-num green">
+              <div class="dn-label">Assignment fee</div>
+              <div class="dn-val">${fmtRange(d.assignmentFeeMin,d.assignmentFeeMax)}</div>
+            </div>
+          </div>
+          <div class="deal-bottom">
+            <div class="deal-bottom-left">
+              <select class="status-select ${cls}" onchange="updateStatus('${d.id}', this)">${opts}</select>
+              <button class="deal-letter-btn" onclick="openOfferLetter(JSON.parse(decodeURIComponent('${dJson}')))">&#128196; Offer Letter</button>
+            </div>
+            <button class="deal-delete" title="Delete deal" onclick="deleteDeal('${d.id}')">&#10005;</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  async function updateStatus(id, selectEl) {
+    const status = selectEl.value;
+    selectEl.className = 'status-select ' + (STATUS_CLASS[status] || 's-new');
+    try {
+      await authFetch(BACKEND + '/deals/' + id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+    } catch {}
+  }
+
+  async function deleteDeal(id) {
+    const card = document.getElementById('card-' + id);
+    if (card) card.style.opacity = '0.4';
+    try {
+      await authFetch(BACKEND + '/deals/' + id, { method: 'DELETE' });
+      loadDeals();
+    } catch {
+      if (card) card.style.opacity = '1';
+    }
+  }
+
+  // ── Init ─────────────────────────────────────────────────────────────────────
+  document.getElementById('loginInput').addEventListener('keydown', e => { if (e.key === 'Enter') submitLogin(); });
+
+  if (getCode()) {
+    loadSettings();
+    loadDeals();
+  } else {
+    requireLogin();
+  }
+</script>
+</body>
+</html>
