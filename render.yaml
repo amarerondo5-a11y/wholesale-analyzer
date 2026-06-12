@@ -12,5 +12,7 @@ services:
         sync: false
       - key: REGRID_API_KEY
         sync: false
+      - key: DATABASE_URL
+        sync: false
       - key: ALLOWED_ORIGIN
         sync: false
