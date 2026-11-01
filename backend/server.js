@@ -3,11 +3,18 @@ import express from 'express';
 import cors from 'cors';
 import Anthropic from '@anthropic-ai/sdk';
 import { randomUUID } from 'crypto';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { pool, initDb } from './db.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 app.use(cors({ origin: process.env.ALLOWED_ORIGIN || '*' }));
 app.use(express.json());
+
+// Serve the frontend from the same origin as the API (must stay above auth).
+app.use(express.static(join(__dirname, '../frontend')));
 
 // ── Auth middleware ───────────────────────────────────────────────────────────
 app.use((req, res, next) => {

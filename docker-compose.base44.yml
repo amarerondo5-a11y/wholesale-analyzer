@@ -1,0 +1,59 @@
+# Base44 sandbox environment for the Wholesale Land Analyzer.
+# Runs the Node/Express API from the cloned source (live reload via `node --watch`)
+# and serves the static frontend (`frontend/index.html`) from the same origin, so
+# the preview on host port 3000 is the whole app. Postgres runs as a service.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: on-failure
+    environment:
+      POSTGRES_USER: wholesale
+      POSTGRES_PASSWORD: wholesale_dev_pw
+      POSTGRES_DB: wholesale
+    volumes:
+      - wholesale-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wholesale -d wholesale"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  web:
+    image: node:22-alpine
+    restart: on-failure
+    working_dir: /app/backend
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    # Defaults first (placeholders), platform-managed secrets last so they win.
+    env_file:
+      - ./.env.base44-defaults
+      - /run/base44/app.env
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgresql://wholesale:wholesale_dev_pw@db:5432/wholesale
+    volumes:
+      - ./backend:/app/backend
+      - ./frontend:/app/frontend
+    command: ["sh", "-ec", "npm ci --no-audit --no-fund && exec node --watch server.js"]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
+    labels:
+      base44.project: "Wholesale Land Analyzer"
+      base44.kind: "web"
+      base44.port: "3000"
+
+volumes:
+  wholesale-pgdata:

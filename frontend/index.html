@@ -345,8 +345,9 @@
 
 <script>
   // ── Config ────────────────────────────────────────────────────────────────────
-  // Update this after deploying the backend to Render:
-  const BACKEND = 'https://wholesale-analyzer.onrender.com';
+  // Served over HTTP the frontend and API share an origin (local dev / single host);
+  // opened straight from disk (file://) it talks to the deployed backend.
+  const BACKEND = location.protocol === 'file:' ? 'https://wholesale-analyzer.onrender.com' : '';
 
   // ── Auth ──────────────────────────────────────────────────────────────────────
   function getCode()      { return sessionStorage.getItem('accessCode') || ''; }

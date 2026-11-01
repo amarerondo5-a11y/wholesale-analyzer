@@ -1,7 +1,17 @@
 import pg from 'pg';
 const { Pool } = pg;
 
-const isLocal = !process.env.DATABASE_URL || process.env.DATABASE_URL.includes('localhost') || process.env.DATABASE_URL.includes('127.0.0.1');
+// A hostname without a dot (e.g. a compose service name) is never a managed
+// remote database, so it is treated as local and connected without SSL.
+const isLocal = (() => {
+  if (!process.env.DATABASE_URL) return true;
+  try {
+    const host = new URL(process.env.DATABASE_URL).hostname;
+    return !host.includes('.') || host === 'localhost' || host === '127.0.0.1';
+  } catch {
+    return false;
+  }
+})();
 
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
